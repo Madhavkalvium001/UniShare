@@ -1,13 +1,75 @@
+
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getCatalogItemById } from "../data/catalogItems.js";
 import { addBorrowOrder, addToCart, getCart } from "../utils/store.js";
 
-function ItemHeroGraphic({ type }) {
-  if (type === "headphones") {
+function ItemHeroGraphic({ item }) {
+  const title = (item.fullTitle || item.title || "").toLowerCase();
+  const visual = (item.visual || "").toLowerCase();
+
+  // Use the item's own image URL first, if available.
+  let image = item.imageUrl || null;
+
+  // Otherwise, select an image using the product name or visual type.
+  if (!image) {
+    if (title.includes("headphone") || visual === "headphones") {
+      image = "/SONYHeadphones.png";
+    } else if (title.includes("calculator") || visual === "calculator") {
+      image = "/Calculator2.png";
+    } else if (
+      title.includes("backpack") ||
+      title.includes("bag") ||
+      visual === "backpack"
+    ) {
+      image = "/backpack.png";
+    } else if (
+      title.includes("canon") ||
+      title.includes("dslr") ||
+      visual === "camera"
+    ) {
+      image = "/DSLRcamera.png";
+    } else if (
+      title.includes("lab coat") ||
+      title.includes("drafter") ||
+      visual === "labcoat"
+    ) {
+      image = "/LABcoat.png";
+    } else if (
+      title.includes("mechanics") ||
+      title.includes("engineering kit") ||
+      visual === "engineeringkit"
+    ) {
+      image = "/engineeringKit.png";
+    }
+  }
+
+  // Display the selected product image.
+  if (image) {
     return (
-      <svg className="h-16 w-16 text-[#2563EB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3 18v-6a9 9 0 0118 0v6" />
+      <img
+        src={image}
+        alt={item.fullTitle || item.title || "Product image"}
+        className="h-full w-full object-contain p-4"
+      />
+    );
+  }
+
+  // Fallback icon for products without an image.
+  if (visual === "headphones") {
+    return (
+      <svg
+        className="h-16 w-16 text-[#2563EB]"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3 18v-6a9 9 0 0118 0v6"
+        />
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -16,67 +78,128 @@ function ItemHeroGraphic({ type }) {
       </svg>
     );
   }
-  if (type === "calculator") {
+
+  if (visual === "calculator") {
     return (
-      <svg className="h-16 w-16 text-[#2563EB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <svg
+        className="h-16 w-16 text-[#2563EB]"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+      >
         <rect x="5" y="2" width="14" height="20" rx="2" />
         <path d="M8 6h8v3H8z" />
-        <path d="M8 13h2m2 0h2m2 0h0M8 16h2m2 0h2m2 0h0M8 19h2m2 0h4" strokeLinecap="round" />
+        <path
+          d="M8 13h2m2 0h2m2 0h0M8 16h2m2 0h2m2 0h0M8 19h2m2 0h4"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
+
   return (
-    <svg className="h-16 w-16 text-[#2563EB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 6V5a3 3 0 016 0v1" />
+    <svg
+      className="h-16 w-16 text-[#2563EB]"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M9 6V5a3 3 0 016 0v1"
+      />
       <rect x="5" y="6" width="14" height="15" rx="3" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M8 13h8v5H8z" />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8 13h8v5H8z"
+      />
     </svg>
   );
 }
 
 function formatDateTimeDisplay(isoLocal) {
   const parsed = new Date(isoLocal);
-  if (Number.isNaN(parsed.getTime())) return "04 Dec 2026, 10:00 AM";
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "04 Dec 2026, 10:00 AM";
+  }
+
   const datePart = parsed.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
+
   const timePart = parsed.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
   });
+
   return `${datePart}, ${timePart}`;
 }
 
 function formatReturnBy(isoLocal, days) {
   const parsed = new Date(isoLocal);
-  if (Number.isNaN(parsed.getTime())) return "05 Dec, 10:00 AM";
-  const ret = new Date(parsed.getTime() + days * 24 * 60 * 60 * 1000);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "05 Dec, 10:00 AM";
+  }
+
+  const ret = new Date(
+    parsed.getTime() + days * 24 * 60 * 60 * 1000
+  );
+
   const datePart = ret.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
   });
+
   const timePart = ret.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
   });
+
   return `${datePart}, ${timePart}`;
 }
 
 export default function ItemDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+
   const item = useMemo(() => getCatalogItemById(id), [id]);
 
-  const [pickupDateTime, setPickupDateTime] = useState("2026-12-04T10:00");
+  const [pickupDateTime, setPickupDateTime] = useState(
+    "2026-12-04T10:00"
+  );
   const [durationDays, setDurationDays] = useState(1);
   const [agreed, setAgreed] = useState(true);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [addedToCartMsg, setAddedToCartMsg] = useState(false);
   const [cartCount, setCartCount] = useState(() => getCart().length);
+
+  if (!item) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFD]">
+        <div className="text-center">
+          <h2 className="text-xl font-bold text-slate-900">
+            Product not found
+          </h2>
+          <button
+            onClick={() => navigate("/home")}
+            className="mt-4 rounded-xl bg-[#2563EB] px-5 py-2.5 text-white"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const rentalCost = item.dailyRate * durationDays;
   const commissionCost = Math.round(rentalCost * 0.1);
@@ -84,16 +207,30 @@ export default function ItemDetail() {
 
   const handleAddToCart = () => {
     if (!agreed) return;
-    const updated = addToCart({ item, pickupDateTime, durationDays });
+
+    const updated = addToCart({
+      item,
+      pickupDateTime,
+      durationDays,
+    });
+
     setCartCount(updated.length);
     setAddedToCartMsg(true);
+
     setTimeout(() => setAddedToCartMsg(false), 2000);
   };
 
   const handleBookNow = (e) => {
     e.preventDefault();
+
     if (!agreed) return;
-    addBorrowOrder({ item, pickupDateTime, durationDays });
+
+    addBorrowOrder({
+      item,
+      pickupDateTime,
+      durationDays,
+    });
+
     setBookingConfirmed(true);
   };
 
@@ -132,6 +269,7 @@ export default function ItemDetail() {
                 Cart ({cartCount})
               </button>
             )}
+
             <button
               type="button"
               onClick={() => navigate("/orders")}
@@ -147,17 +285,10 @@ export default function ItemDetail() {
       <main className="mx-auto grid max-w-5xl gap-6 px-4 py-7 sm:px-6 lg:grid-cols-12">
         {/* Left Column */}
         <div className="space-y-4 lg:col-span-7">
-          {/* Item Graphic Card */}
+
+          {/* Product Image */}
           <div className="flex h-56 items-center justify-center overflow-hidden rounded-2xl bg-[#EEF4FF]">
-            {item.imageUrl ? (
-              <img
-                src={item.imageUrl}
-                alt={item.fullTitle}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <ItemHeroGraphic type={item.visual} />
-            )}
+            <ItemHeroGraphic item={item} />
           </div>
 
           {/* Item Details Card */}
@@ -166,6 +297,7 @@ export default function ItemDetail() {
               <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                 {item.category}
               </span>
+
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                 {item.condition}
               </span>
@@ -176,27 +308,57 @@ export default function ItemDetail() {
             </h1>
 
             <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <svg className="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+              <svg
+                className="h-3.5 w-3.5 text-slate-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
+                />
               </svg>
               {item.location}
             </p>
 
-            <p className="mt-3.5 text-sm leading-relaxed text-slate-600">{item.description}</p>
+            <p className="mt-3.5 text-sm leading-relaxed text-slate-600">
+              {item.description}
+            </p>
 
             <div className="mt-5 grid grid-cols-3 gap-3">
               <div className="rounded-xl bg-slate-50 p-3 text-center">
-                <p className="text-[11px] font-medium text-slate-500">Price</p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">{item.priceLabel}</p>
+                <p className="text-[11px] font-medium text-slate-500">
+                  Price
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">
+                  {item.priceLabel}
+                </p>
               </div>
+
               <div className="rounded-xl bg-slate-50 p-3 text-center">
-                <p className="text-[11px] font-medium text-slate-500">Commission</p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">10%</p>
+                <p className="text-[11px] font-medium text-slate-500">
+                  Commission
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">
+                  10%
+                </p>
               </div>
+
               <div className="rounded-xl bg-slate-50 p-3 text-center">
-                <p className="text-[11px] font-medium text-slate-500">Max rental</p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">{item.maxHours} hrs</p>
+                <p className="text-[11px] font-medium text-slate-500">
+                  Max rental
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">
+                  {item.maxHours} hrs
+                </p>
               </div>
             </div>
           </div>
@@ -207,14 +369,21 @@ export default function ItemDetail() {
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">
                 {item.ownerInitials}
               </div>
+
               <div>
-                <p className="text-sm font-bold text-slate-900">{item.owner}</p>
-                <p className="text-xs text-slate-500">{item.ownerMeta}</p>
+                <p className="text-sm font-bold text-slate-900">
+                  {item.owner}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {item.ownerMeta}
+                </p>
               </div>
             </div>
 
             <div className="text-right">
-              <p className="text-sm font-bold text-amber-500">☆ {item.rating}</p>
+              <p className="text-sm font-bold text-amber-500">
+                ☆ {item.rating}
+              </p>
               <p className="text-xs text-slate-500">
                 {item.rentalsCount} rentals, {item.onTimePercent}% on time
               </p>
@@ -229,8 +398,12 @@ export default function ItemDetail() {
             className="sticky top-20 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm"
           >
             <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-[#2563EB]">₹{item.dailyRate}</span>
-              <span className="text-sm font-medium text-slate-500">/ day</span>
+              <span className="text-3xl font-extrabold text-[#2563EB]">
+                ₹{item.dailyRate}
+              </span>
+              <span className="text-sm font-medium text-slate-500">
+                / day
+              </span>
             </div>
 
             {/* Pickup Date & Time */}
@@ -238,6 +411,7 @@ export default function ItemDetail() {
               <label className="block text-xs font-medium text-slate-600">
                 Pickup date and time
               </label>
+
               <div className="relative mt-1.5">
                 <input
                   type="datetime-local"
@@ -250,6 +424,7 @@ export default function ItemDetail() {
                   className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-[#2563EB] focus:outline-none"
                 />
               </div>
+
               <p className="mt-1 text-[11px] text-slate-400">
                 Selected: {formatDateTimeDisplay(pickupDateTime)}
               </p>
@@ -260,6 +435,7 @@ export default function ItemDetail() {
               <label className="block text-xs font-medium text-slate-600">
                 Duration (days)
               </label>
+
               <div className="mt-1.5 flex items-center gap-3">
                 <button
                   type="button"
@@ -272,13 +448,17 @@ export default function ItemDetail() {
                 >
                   −
                 </button>
+
                 <span className="w-6 text-center text-sm font-bold text-slate-900">
                   {durationDays}
                 </span>
+
                 <button
                   type="button"
                   onClick={() => {
-                    setDurationDays((d) => Math.min(item.maxDays, d + 1));
+                    setDurationDays((d) =>
+                      Math.min(item.maxDays, d + 1)
+                    );
                     setBookingConfirmed(false);
                   }}
                   disabled={durationDays >= item.maxDays}
@@ -286,7 +466,10 @@ export default function ItemDetail() {
                 >
                   +
                 </button>
-                <span className="text-xs text-slate-400">max {item.maxDays}</span>
+
+                <span className="text-xs text-slate-400">
+                  max {item.maxDays}
+                </span>
               </div>
             </div>
 
@@ -301,17 +484,28 @@ export default function ItemDetail() {
             <div className="mt-3.5 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
               <div className="flex items-center justify-between text-slate-600">
                 <span>
-                  Rental ({durationDays} {durationDays === 1 ? "day" : "days"})
+                  Rental ({durationDays}{" "}
+                  {durationDays === 1 ? "day" : "days"})
                 </span>
-                <span className="font-semibold text-slate-800">₹{rentalCost}</span>
+                <span className="font-semibold text-slate-800">
+                  ₹{rentalCost}
+                </span>
               </div>
+
               <div className="flex items-center justify-between text-slate-600">
                 <span>Platform commission (10%)</span>
-                <span className="font-semibold text-slate-800">₹{commissionCost}</span>
+                <span className="font-semibold text-slate-800">
+                  ₹{commissionCost}
+                </span>
               </div>
+
               <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-sm">
-                <span className="font-bold text-slate-900">Total</span>
-                <span className="font-extrabold text-[#2563EB]">₹{totalCost}</span>
+                <span className="font-bold text-slate-900">
+                  Total
+                </span>
+                <span className="font-extrabold text-[#2563EB]">
+                  ₹{totalCost}
+                </span>
               </div>
             </div>
 
@@ -323,7 +517,9 @@ export default function ItemDetail() {
                 onChange={(e) => setAgreed(e.target.checked)}
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#2563EB]"
               />
-              <span>I&apos;ll return it on time and in the same condition.</span>
+              <span>
+                I&apos;ll return it on time and in the same condition.
+              </span>
             </label>
 
             {bookingConfirmed ? (
@@ -331,9 +527,12 @@ export default function ItemDetail() {
                 <p className="text-xs font-bold text-emerald-800">
                   ✓ Booking request sent to {item.owner}!
                 </p>
+
                 <p className="mt-1 text-[11px] text-emerald-700">
-                  Pickup at {item.location}. You&apos;ll receive your 4-digit PIN once approved.
+                  Pickup at {item.location}. You&apos;ll receive your
+                  4-digit PIN once approved.
                 </p>
+
                 <button
                   type="button"
                   onClick={() => navigate("/orders")}
@@ -349,6 +548,7 @@ export default function ItemDetail() {
                     ✓ Added to cart
                   </div>
                 )}
+
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
@@ -358,6 +558,7 @@ export default function ItemDetail() {
                   >
                     Add to cart
                   </button>
+
                   <button
                     type="submit"
                     disabled={!agreed}
@@ -366,6 +567,7 @@ export default function ItemDetail() {
                     Book now
                   </button>
                 </div>
+
                 <p className="mt-2.5 text-center text-[11px] text-slate-400">
                   Nothing is charged until the owner approves.
                 </p>
